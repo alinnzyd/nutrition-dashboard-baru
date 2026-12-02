@@ -321,23 +321,23 @@ with tab_ml:
     k = s4.slider("K-Fold", 3, 10, 5)
     tune = st.checkbox("Hyperparameter tuning (Grid Search)", value=True)
 
-    res = train_model(df, task, algo, test_pct / 100, tune, k)
+    ml_res = train_model(df, task, algo, test_pct / 100, tune, k)
 
-    st.markdown(f"**Train:** {res['n_train']} data · **Test:** {res['n_test']} data"
-                + (f" · **Parameter terbaik:** `{res['best_params']}`"
-                   if res["best_params"] else ""))
+    st.markdown(f"**Train:** {ml_res['n_train']} data · **Test:** {ml_res['n_test']} data"
+                + (f" · **Parameter terbaik:** `{ml_res['best_params']}`"
+                   if ml_res["best_params"] else ""))
 
     # Metrik test + perbandingan train vs test (cek overfitting / bias-variance)
-    cols = st.columns(len(res["test"]))
-    for c, (name, val) in zip(cols, res["test"].items()):
+    cols = st.columns(len(ml_res["test"]))
+    for c, (name, val) in zip(cols, ml_res["test"].items()):
         c.metric(f"{name} (test)", f"{val:.3f}",
-                 f"train {res['train'][name]:.3f}", delta_color="off")
-    st.write(f"**{k}-Fold Cross Validation** ({res['scoring']}): "
-             f"{res['cv_mean']:.3f} ± {res['cv_std']:.3f}")
+                 f"train {ml_res['train'][name]:.3f}", delta_color="off")
+    st.write(f"**{k}-Fold Cross Validation** ({ml_res['scoring']}): "
+             f"{ml_res['cv_mean']:.3f} ± {ml_res['cv_std']:.3f}")
 
     g1, g2 = st.columns(2)
     if task == "Klasifikasi":
-        cm = confusion_matrix(res["y_test"], res["y_pred"], labels=CATEGORY_ORDER)
+        cm = confusion_matrix(ml_res["y_test"], ml_res["y_pred"], labels=CATEGORY_ORDER)
         cm_df = pd.DataFrame(cm, index=CATEGORY_ORDER, columns=CATEGORY_ORDER) \
             .reset_index().melt(id_vars="index", var_name="Prediksi", value_name="n") \
             .rename(columns={"index": "Aktual"})
@@ -350,7 +350,7 @@ with tab_ml:
         g1.markdown("**Confusion Matrix (data test)**")
         g1.altair_chart((heat + txt).properties(height=300), use_container_width=True)
     else:
-        avp = pd.DataFrame({"Aktual": res["y_test"], "Prediksi": res["y_pred"]})
+        avp = pd.DataFrame({"Aktual": ml_res["y_test"], "Prediksi": ml_res["y_pred"]})
         pts = alt.Chart(avp).mark_circle(opacity=0.6).encode(
             x=alt.X("Aktual:Q", scale=alt.Scale(domain=[0, 100])),
             y=alt.Y("Prediksi:Q", scale=alt.Scale(domain=[0, 100])),
@@ -360,8 +360,8 @@ with tab_ml:
         g1.markdown("**Aktual vs Prediksi (data test)** — makin nempel garis makin bagus")
         g1.altair_chart((pts + line).properties(height=300), use_container_width=True)
 
-    if res["importance"] is not None:
-        imp = res["importance"].reset_index()
+    if ml_res["importance"] is not None:
+        imp = ml_res["importance"].reset_index()
         imp.columns = ["fitur", "importance"]
         g2.markdown("**Feature importance (Decision Tree)**")
         g2.altair_chart(alt.Chart(imp).mark_bar().encode(
@@ -415,7 +415,7 @@ with tab4:
     r2.progress(float(pct), text=f"Lebih tinggi dari {pct:.0%} makanan di dataset")
 
     x_new = pd.DataFrame([[cal, pro, fat, carb]], columns=FEATURES)
-    ml_pred = np.asarray(res["model"].predict(x_new)).ravel()[0]
+    ml_pred = np.asarray(ml_res["model"].predict(x_new)).ravel()[0]
     ml_txt = f"{ml_pred:.1f}" if task == "Regresi" else ml_pred
     st.markdown(f"🤖 **Prediksi model ML** ({algo}, {task.lower()}): **{ml_txt}** "
                 f"— bandingkan dengan hasil rumus di atas.")
