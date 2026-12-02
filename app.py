@@ -163,7 +163,8 @@ def train_model(df, task, algo, test_size, tune, k):
     # K-Fold Cross Validation di data train
     cv_scores = cross_val_score(model, X_tr, y_tr, cv=cv, scoring=scoring)
 
-    pred_tr, pred_te = model.predict(X_tr), model.predict(X_te)
+    pred_tr = np.asarray(model.predict(X_tr)).ravel()
+    pred_te = np.asarray(model.predict(X_te)).ravel()
     if task == "Regresi":
         m_tr, m_te = reg_metrics(y_tr, pred_tr), reg_metrics(y_te, pred_te)
     else:
@@ -414,7 +415,7 @@ with tab4:
     r2.progress(float(pct), text=f"Lebih tinggi dari {pct:.0%} makanan di dataset")
 
     x_new = pd.DataFrame([[cal, pro, fat, carb]], columns=FEATURES)
-    ml_pred = res["model"].predict(x_new)[0]
+    ml_pred = np.asarray(res["model"].predict(x_new)).ravel()[0]
     ml_txt = f"{ml_pred:.1f}" if task == "Regresi" else ml_pred
     st.markdown(f"🤖 **Prediksi model ML** ({algo}, {task.lower()}): **{ml_txt}** "
                 f"— bandingkan dengan hasil rumus di atas.")
